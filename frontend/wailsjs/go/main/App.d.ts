@@ -6,7 +6,7 @@ export function GetAmpType():Promise<Array<string>>;
 
 export function GetCurrentDevice():Promise<string>;
 
-export function GetPedalType():Promise<{[key: string]: Array<string>}>;
+export function GetPedalType():Promise<Record<string, Array<string>>>;
 
 export function GetPod():Promise<pod.Pod>;
 

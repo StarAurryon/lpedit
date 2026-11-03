@@ -1,3 +1,204 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* MOD-style dark theme -------------------------------------------------- */
+:root {
+  --bg-0: #111111;
+  --bg-1: #1a1a1a;
+  --bg-2: #232323;
+  --bg-3: #2b2b2b;
+  --border: #2c2c2c;
+  --fg: #cfcfcf;
+  --fg-dim: #8a8a8a;
+  --accent: #883996;      /* MOD signature purple */
+  --accent-hi: #b453e6;
+  --accent-dim: #4f2157;
+  --ok: #16aca6;
+  --warn: #d4ba3d;
+  --err: #ec2469;
+
+  --kind-amp: #de7558;
+  --kind-cab: #74a16b;
+  --kind-pedal: #f2f2f2;
+  --kind-mixer: #9951bf;
+  --kind-dt: #d4ba3d;
+
+  /* Native <select> popups render with the OS theme; force dark so the
+     option list is readable instead of white-on-light-grey. */
+  color-scheme: dark;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: var(--bg-0);
+  color: var(--fg);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+/* Scrollbars ------------------------------------------------------------ */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-1); }
+::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-dim); }
+
+/* App frame ------------------------------------------------------------- */
+.app-frame {
+  position: relative;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  grid-template-rows: 52px 1fr 316px;
+  grid-template-areas:
+    "topbar topbar"
+    "sidebar chain"
+    "devices devices";
+  background: var(--bg-0);
+  overflow: hidden;
+}
+
+.topbar {
+  grid-area: topbar;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 18px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar {
+  grid-area: sidebar;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+  background: var(--bg-1);
+}
+.side-section {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.chain   { grid-area: chain;   min-height: 0; padding: 24px; overflow: auto; }
+.devices { grid-area: devices; min-height: 0; border-top: 1px solid var(--border); background: var(--bg-1); overflow: auto; }
+
+/* Cards / chain --------------------------------------------------------- */
+.pedal-card {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 104px;
+  max-width: 104px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color .12s, transform .12s;
+  border-top: 3px solid var(--kind-pedal);
+}
+.pedal-card:hover { border-color: var(--accent-hi); }
+.pedal-card.selected {
+  border-color: var(--accent-hi);
+  box-shadow: 0 0 0 1px var(--accent-hi), 0 4px 16px rgba(0,0,0,.5);
+  transform: translateY(-2px);
+}
+.pedal-card.off { opacity: .45; }
+.pedal-card.amp { border-top-color: var(--kind-amp); }
+.pedal-card.cab { border-top-color: var(--kind-cab); }
+.pedal-card.mixer { border-top-color: var(--kind-mixer); }
+.pedal-card.dt { border-top-color: var(--kind-dt); }
+.pedal-card.dragging { opacity: .35; }
+
+.card-title { font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align:center; }
+.card-kind { font-size: 10px; color: var(--fg-dim); text-transform: uppercase; letter-spacing: .06em; text-align:center; }
+.card-badge {
+  font-size: 10px; border-radius: 4px; padding: 1px 6px;
+  background: var(--bg-3); color: var(--fg-dim); text-align: center;
+}
+.card-badge.on { background: var(--accent-dim); color: #fff; }
+
+.chain-row { display: flex; align-items: center; gap: 8px; }
+.chain-arrow { color: var(--accent); font-size: 18px; }
+.chain-section-label { color: var(--accent-hi); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; font-weight: 700; margin-bottom: 8px; }
+
+/* Parameter widgets ----------------------------------------------------- */
+.param-group {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.param-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+.param-name { color: var(--fg); }
+.param-value { color: var(--accent-hi); font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }
+
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 4px; border-radius: 2px;
+  background: var(--bg-3); outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--bg-0);
+  cursor: grab;
+}
+
+.mod-select, .mod-input {
+  background: var(--bg-3); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 5px 8px; outline: none; width: 100%;
+}
+.mod-select:focus, .mod-input:focus { border-color: var(--accent-hi); }
+option, optgroup {
+  background-color: #1a1a1a;
+  color: #cfcfcf;
+}
+
+.param-row.toggle { justify-content: flex-start; }
+.toggle {
+  width: 34px; height: 18px; border-radius: 9px; background: var(--bg-3);
+  border: 1px solid var(--border); position: relative; cursor: pointer;
+}
+.toggle .knob { position:absolute; top:1px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--fg-dim); transition:.12s; }
+.toggle.on { background: var(--accent-dim); border-color: var(--accent); }
+.toggle.on .knob { left: 17px; background: var(--accent-hi); }
+
+/* Topbar / buttons ------------------------------------------------------ */
+.brand { font-weight: 800; letter-spacing: .04em; color: #fff; }
+.brand .dot { color: var(--accent-hi); }
+.status-dot { width: 10px; height: 10px; border-radius: 50%; }
+.status-dot.started { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.status-dot.stopped { background: var(--err); box-shadow: 0 0 8px var(--err); }
+
+.mod-btn {
+  background: var(--bg-3); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 14px; cursor: pointer; font-weight: 600;
+}
+.mod-btn:hover { border-color: var(--accent-hi); }
+.mod-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.mod-btn.primary:hover { background: var(--accent-hi); }
+.mod-btn:disabled { opacity: .4; cursor: default; }
+
+/* Sidebar lists --------------------------------------------------------- */
+.side-section { padding: 14px 12px; }
+.side-title { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: var(--fg-dim); font-weight: 700; margin-bottom: 8px; }
+.preset-list { flex: 1; min-height: 0; overflow-y: auto; }
+.preset-item {
+  padding: 5px 8px; border-radius: 5px; cursor: pointer;
+  display: flex; gap: 8px; align-items: center;
+}
+.preset-item:hover { background: var(--bg-2); }
+.preset-item.selected { background: var(--accent-dim); }
+.preset-item .idx { color: var(--fg-dim); font-variant-numeric: tabular-nums; min-width: 22px; }
+.preset-item.selected .idx { color: #fff; }

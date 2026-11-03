@@ -30,6 +30,20 @@ func (a *App) startup(ctx context.Context) {
 	a.SetNotify(a.notif)
 }
 
+// ownerItemID returns the PedalBoardItem ID (0-11) that owns a parameter,
+// or -1 for preset-level parameters (input sources, guitar In-Z, tempo).
+func ownerItemID(obj interface{}) int {
+	p, ok := obj.(pod.Parameter)
+	if !ok {
+		return -1
+	}
+	item, ok := p.GetParent().(pod.PedalBoardItem)
+	if !ok {
+		return -1
+	}
+	return int(item.GetID())
+}
+
 func (a *App) notif(n status.St, obj interface{}, err error) {
 	switch n {
 	case status.ActiveChange:
@@ -43,7 +57,7 @@ func (a *App) notif(n status.St, obj interface{}, err error) {
 	case status.InitDone:
 		runtime.EventsEmit(a.ctx, "initDone")
 	case status.ParameterChange:
-		runtime.EventsEmit(a.ctx, "parameterChange", func() interface{} {
+		runtime.EventsEmit(a.ctx, "parameterChange", ownerItemID(obj), func() interface{} {
 			obj := obj.(pod.Parameter)
 			obj.LockData()
 			defer obj.UnlockData()

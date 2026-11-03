@@ -21,10 +21,10 @@ LPEdit is a reimplementation of Line6 HD Edit made through usb protocol reverse 
 ## Supported hardware
 
 - POD HD 500X
+- POD HD Pro / Pro X
 
 ## Hardware that we want to support
 
-- POD HD PRO (need kernel support first)
 - POD HD 500
 - POD HD 400
 - POD HD 300

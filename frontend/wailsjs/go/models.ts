@@ -47,7 +47,14 @@ export namespace model {
 	    }
 	}
 	export class PedalBoardItem {
+	    id: number;
+	    name: string;
+	    type: number;
 	    active: boolean;
+	    pos: number;
+	    posType: number;
+	    kind: string;
+	    params: Parameter[];
 	
 	    static createFrom(source: any = {}) {
 	        return new PedalBoardItem(source);
@@ -55,8 +62,33 @@ export namespace model {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.type = source["type"];
 	        this.active = source["active"];
+	        this.pos = source["pos"];
+	        this.posType = source["posType"];
+	        this.kind = source["kind"];
+	        this.params = this.convertValues(source["params"], Parameter);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class Preset {
 	    id: number;
@@ -86,7 +118,7 @@ export namespace model {
 		    if (!a) {
 		        return a;
 		    }
-		    if (a.slice) {
+		    if (a.slice && a.map) {
 		        return (a as any[]).map(elem => this.convertValues(elem, classs));
 		    } else if ("object" === typeof a) {
 		        if (asMap) {
@@ -120,7 +152,7 @@ export namespace model {
 		    if (!a) {
 		        return a;
 		    }
-		    if (a.slice) {
+		    if (a.slice && a.map) {
 		        return (a as any[]).map(elem => this.convertValues(elem, classs));
 		    } else if ("object" === typeof a) {
 		        if (asMap) {
@@ -154,7 +186,7 @@ export namespace model {
 		    if (!a) {
 		        return a;
 		    }
-		    if (a.slice) {
+		    if (a.slice && a.map) {
 		        return (a as any[]).map(elem => this.convertValues(elem, classs));
 		    } else if ("object" === typeof a) {
 		        if (asMap) {
@@ -169,6 +201,23 @@ export namespace model {
 		}
 	}
 	
+
+}
+
+export namespace pod {
+	
+	export class Pod {
+	
+	
+	    static createFrom(source: any = {}) {
+	        return new Pod(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	
+	    }
+	}
 
 }
 
