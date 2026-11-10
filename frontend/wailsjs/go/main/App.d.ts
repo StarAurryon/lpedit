@@ -4,6 +4,8 @@ import {pod} from '../models';
 
 export function GetAmpType():Promise<Array<string>>;
 
+export function GetCabType():Promise<Array<string>>;
+
 export function GetCurrentDevice():Promise<string>;
 
 export function GetPedalType():Promise<Record<string, Array<string>>>;

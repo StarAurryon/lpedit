@@ -10,6 +10,7 @@ import { EventsOn, EventsOff } from '@/../wailsjs/runtime';
 import {
   ListDevices,
   GetAmpType,
+  GetCabType,
   GetPedalType,
   Start,
   Stop,
@@ -25,6 +26,10 @@ import {
   SetPedalParameterValue,
   SetPreset,
   GetCurrentDevice,
+  SavePreset,
+  ReloadPreset,
+  SetCurrentPresetName,
+  SetPedalBoardParameterValue,
 } from '@/../wailsjs/go/main/App';
 import { model } from '@/../wailsjs/go/models';
 
@@ -39,6 +44,7 @@ interface PodStatus {
   currentPresetId?: number;
   devices: string[][];
   ampTypes: string[];
+  cabTypes: string[];
   pedalTypes: Record<string, string[]>;
   connect: (device: string) => Promise<boolean>;
   setPreset: (presetId: number, setId: number) => void;
@@ -48,6 +54,12 @@ interface PodStatus {
   setPedalType: (pedal: number, type: string, modelName: string) => void;
   setParam: (itemId: number, paramId: number, value: string) => void;
   setPedalBoardItemPosition: (itemId: number, pos: number, posType: number) => void;
+  // Unsaved user edits, as distinct (control, item) change keys.
+  dirty: number;
+  save: () => Promise<void>;
+  reload: () => void;
+  setPresetName: (name: string) => void;
+  setBoardParam: (paramId: number, value: string) => void;
 }
 
 const noop = async () => {};
@@ -59,6 +71,7 @@ const PodContext = createContext<PodStatus>({
   pod: new model.Pod({ sets: [] }),
   devices: [],
   ampTypes: [],
+  cabTypes: [],
   pedalTypes: {},
   connect: async () => false,
   setPreset: noop,
@@ -68,6 +81,11 @@ const PodContext = createContext<PodStatus>({
   setPedalType: noop,
   setParam: noop,
   setPedalBoardItemPosition: noop,
+  dirty: 0,
+  save: noop,
+  reload: noop,
+  setPresetName: noop,
+  setBoardParam: noop,
 });
 
 export const usePod = () => useContext(PodContext);
@@ -104,7 +122,24 @@ export const PodProvider = ({ children }: PropsWithChildren) => {
   const [stopError, setStopError] = useState<string | undefined>(undefined);
   const [devices, setDevices] = useState<string[][]>([]);
   const [ampTypes, setAmpTypes] = useState<string[]>([]);
+  const [cabTypes, setCabTypes] = useState<string[]>([]);
   const [pedalTypes, setPedalTypes] = useState<Record<string, string[]>>({});
+  const [dirty, setDirty] = useState(0);
+  const touchedRef = useRef<Set<string>>(new Set());
+
+  // Unsaved user edits, keyed per control: a knob drag emits many
+  // parameterChange calls but counts as one change.
+  const markDirty = (key: string) => {
+    if (!touchedRef.current.has(key)) {
+      touchedRef.current.add(key);
+      setDirty(touchedRef.current.size);
+    }
+  };
+  const clearDirty = () => {
+    if (touchedRef.current.size === 0) return;
+    touchedRef.current.clear();
+    setDirty(0);
+  };
 
   // Mutate a copy of the latest pod (via ref, so event callbacks don't
   // capture a stale snapshot across renders).
@@ -123,6 +158,7 @@ export const PodProvider = ({ children }: PropsWithChildren) => {
     ListDevices().then(setDevices).catch(console.error);
     GetCurrentDevice().then(setDevice).catch(console.error);
     GetAmpType().then(setAmpTypes).catch(console.error);
+    GetCabType().then(setCabTypes).catch(console.error);
     GetPedalType().then(setPedalTypes).catch(console.error);
     const off = [
       EventsOn('start', () => {
@@ -131,6 +167,7 @@ export const PodProvider = ({ children }: PropsWithChildren) => {
         setLoading(true);
         setProgress(0);
         setPod(emptyPod());
+        clearDirty();
       }),
       EventsOn('stop', (err: string | null) => {
         if (err) setStopError(err);
@@ -144,6 +181,14 @@ export const PodProvider = ({ children }: PropsWithChildren) => {
       EventsOn('initDone', () => {
         setLoading(false);
         setProgress(undefined);
+      }),
+      EventsOn('activeChange', (item: model.PedalBoardItem) => {
+        apply((p) => {
+          if (p.currentPresetId === undefined || p.currentSetId === undefined) return;
+          const preset = p.sets[p.currentSetId]?.presets[p.currentPresetId];
+          const it = preset?.items?.find((i) => i && i.id === item.id);
+          if (it) it.active = item.active;
+        });
       }),
       EventsOn('parameterChange', (itemId: number, param: model.Parameter) => {
         apply((p) => {
@@ -171,9 +216,20 @@ export const PodProvider = ({ children }: PropsWithChildren) => {
           if (idx >= 0) item.params[idx] = param;
         });
       }),
-      EventsOn('presetChange', (preset: model.Preset) =>
-        apply((p) => upsertPreset(p, preset)),
-      ),
+      EventsOn('presetChange', (preset: model.Preset) => {
+        // An echo of our own edit (rename, position/model change, save)
+        // carries the current identity; a preset switched on the device
+        // does not, and discards any unsaved changes.
+        const cur = podRef.current;
+        if (
+          cur.currentSetId !== undefined &&
+          cur.currentPresetId !== undefined &&
+          (cur.currentSetId !== preset.setId || cur.currentPresetId !== preset.id)
+        ) {
+          clearDirty();
+        }
+        apply((p) => upsertPreset(p, preset));
+      }),
       EventsOn('setChange', (set: model.Set) => apply((p) => upsertSet(p, set))),
     ];
     return () => {
@@ -192,6 +248,15 @@ export const PodProvider = ({ children }: PropsWithChildren) => {
   const setPreset = (presetId: number, setId: number) => SetPreset(presetId, setId);
 
   const setActive = (itemId: number, active: boolean) => {
+    // Optimistic local update so the toggle flips instantly; the
+    // activeChange event from the device echo confirms the state.
+    markDirty(`active:${itemId}`);
+    apply((p) => {
+      if (p.currentPresetId === undefined || p.currentSetId === undefined) return;
+      const preset = p.sets[p.currentSetId]?.presets[p.currentPresetId];
+      const it = preset?.items?.find((i) => i && i.id === itemId);
+      if (it) it.active = active;
+    });
     if (itemId === 0 || itemId === 2) SetAmpActive(itemId / 2, active);
     else if (itemId === 1 || itemId === 3) SetPedalBoardItemActive(itemId, active);
     else SetPedalActive(itemId - 4, active);
@@ -201,6 +266,7 @@ export const PodProvider = ({ children }: PropsWithChildren) => {
     // Optimistic local update so the knob tracks the drag instantly;
     // the parameterChange event from the backend confirms with the
     // device-formatted value string.
+    markDirty(`param:${itemId}:${paramId}`);
     apply((p) => {
       if (p.currentSetId === undefined || p.currentPresetId === undefined) return;
       const preset = p.sets[p.currentSetId]?.presets[p.currentPresetId];
@@ -231,15 +297,61 @@ export const PodProvider = ({ children }: PropsWithChildren) => {
     connect,
     devices,
     ampTypes,
+    cabTypes,
     pedalTypes,
     setPreset,
     setActive,
-    setAmpType: (id, type) => SetAmpType(id, type),
-    setCabType: (id, type) => SetCabType(id, type),
-    setPedalType: (pedal, type, modelName) => SetPedalType(pedal, type, modelName),
+    setAmpType: (id, type) => {
+      markDirty(`type:${id}`);
+      SetAmpType(id, type);
+    },
+    setCabType: (id, type) => {
+      markDirty(`type:${id}`);
+      SetCabType(id, type);
+    },
+    setPedalType: (pedal, type, modelName) => {
+      markDirty(`type:p${pedal}`);
+      SetPedalType(pedal, type, modelName);
+    },
     setParam,
-    setPedalBoardItemPosition: (itemId, pos, posType) =>
-      SetPedalBoardItemPosition(itemId, pos, posType),
+    setPedalBoardItemPosition: (itemId, pos, posType) => {
+      markDirty(`pos:${itemId}`);
+      SetPedalBoardItemPosition(itemId, pos, posType);
+    },
+    dirty,
+    save: async () => {
+      await SavePreset();
+      // The device slot now matches our edits; the presetChange echo that
+      // follows carries the same identity and keeps this state.
+      clearDirty();
+    },
+    reload: () => {
+      // Discard: re-read the preset from the device; the echo reverts the UI.
+      clearDirty();
+      void ReloadPreset();
+    },
+    setPresetName: (name: string) => {
+      markDirty('name');
+      apply((p) => {
+        if (p.currentSetId === undefined || p.currentPresetId === undefined) return;
+        const preset = p.sets[p.currentSetId]?.presets[p.currentPresetId];
+        if (preset) preset.name = name;
+      });
+      SetCurrentPresetName(name);
+    },
+    setBoardParam: (paramId: number, value: string) => {
+      markDirty(`board:${paramId}`);
+      apply((p) => {
+        if (p.currentSetId === undefined || p.currentPresetId === undefined) return;
+        const preset = p.sets[p.currentSetId]?.presets[p.currentPresetId];
+        const param = preset?.parameters?.find((pp) => pp && pp.id === paramId);
+        if (!param) return;
+        param.value = value;
+        const n = Number(value);
+        if (Number.isFinite(n)) param.valueNumber = n;
+      });
+      void SetPedalBoardParameterValue(paramId, value);
+    },
   };
 
   return <PodContext.Provider value={status}>{children}</PodContext.Provider>;

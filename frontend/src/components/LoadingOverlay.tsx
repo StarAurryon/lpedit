@@ -8,23 +8,18 @@ export function LoadingOverlay() {
   const pct = progress ?? 0;
 
   return (
-    <div
-      className="absolute inset-0 z-50 flex items-center justify-center"
-      style={{ background: 'rgba(17,17,17,0.82)' }}>
-      <div className="w-72 flex flex-col items-center gap-3">
-        <div className="text-sm text-[--fg-dim]">
-          Loading presets from device…
+    <div className="loading-overlay">
+      <div style={{ width: 288, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
+        <div className="muted">Loading presets from device…</div>
+        <div style={{
+          width: '100%', height: 6, borderRadius: 3, background: 'var(--raised)', overflow: 'hidden',
+        }}>
+          <div style={{
+            height: '100%', borderRadius: 3, transition: 'width .2s',
+            width: `${pct}%`, background: 'linear-gradient(90deg, #d8a83b, var(--accent-bright))',
+          }} />
         </div>
-        <div className="w-full h-1.5 rounded bg-[--bg-3] overflow-hidden">
-          <div
-            className="h-full rounded transition-all"
-            style={{
-              width: `${pct}%`,
-              background: 'var(--accent)',
-            }}
-          />
-        </div>
-        <div className="text-xs text-[--accent-hi]">{pct}%</div>
+        <div className="num" style={{ fontSize: 12, color: 'var(--accent)' }}>{pct}%</div>
       </div>
     </div>
   );

@@ -6,6 +6,10 @@ export function GetAmpType() {
   return window['go']['main']['App']['GetAmpType']();
 }
 
+export function GetCabType() {
+  return window['go']['main']['App']['GetCabType']();
+}
+
 export function GetCurrentDevice() {
   return window['go']['main']['App']['GetCurrentDevice']();
 }

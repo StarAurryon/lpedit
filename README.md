@@ -11,6 +11,15 @@ LPEdit is a reimplementation of Line6 HD Edit made through usb protocol reverse 
 - Reading/Writing FX pedal parameters;
 - Reading tempo info when pressing the TAP switch.
 
+## Editor UI (2026 redesign)
+
+The editor layout follows TonePush's (MIT): a signal-chain board with jacks
+(IN with the preset's input sources, OUT L/R), the eight FX slots in device
+order, the two parallel amp paths (Amp A/Cab A over Amp B/Cab B) joined by a
+mixer, and a block pane below the selected tile. It also adds unsaved-change
+tracking with Save/Re-read (Ctrl+S), preset renaming, and master controls
+(preset name, input sources, guitar In-Z, tempo).
+
 ## Features in the TODO LIST
 
 - Implementing the Amp UI

@@ -30,6 +30,11 @@ func (a *App) startup(ctx context.Context) {
 	a.SetNotify(a.notif)
 }
 
+// GetCabType returns the list of available cabinet model names.
+func (a *App) GetCabType() []string {
+	return pod.GetCabType()
+}
+
 // ownerItemID returns the PedalBoardItem ID (0-11) that owns a parameter,
 // or -1 for preset-level parameters (input sources, guitar In-Z, tempo).
 func ownerItemID(obj interface{}) int {
@@ -47,7 +52,7 @@ func ownerItemID(obj interface{}) int {
 func (a *App) notif(n status.St, obj interface{}, err error) {
 	switch n {
 	case status.ActiveChange:
-		runtime.EventsEmit(a.ctx, "activeChange")
+		runtime.EventsEmit(a.ctx, "activeChange", model.ToPedalBoardItem(obj.(pod.PedalBoardItem)))
 	case status.NormalStart:
 		runtime.EventsEmit(a.ctx, "start")
 	case status.NormalStop:
