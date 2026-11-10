@@ -200,7 +200,9 @@ function Workspace() {
   const inLabel = [in1?.value, in2 && in2.value !== 'Same' ? in2.value : null]
     .filter(Boolean).join(' · ') || '—';
 
-  const item = selectedId === undefined ? undefined : items.find((i) => i && i.id === selectedId);
+  const item = selectedId === undefined || selectedId === -1
+    ? undefined
+    : items.find((i) => i && i.id === selectedId);
 
   const dropOn = (target: model.PedalBoardItem) => (e: React.DragEvent) => {
     e.preventDefault();
@@ -244,6 +246,7 @@ function Workspace() {
             <BlockPane
               item={item}
               preset={preset}
+              mixer={selectedId === -1}
               onClose={() => setSelectedId(undefined)} />
           </>
         ) : (

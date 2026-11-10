@@ -114,8 +114,8 @@ export function ChainBoard({
   // Width budget: one tile unit per block (pre + the longer lane + post).
   // Fixed: side padding, both jacks, the wire gaps within each run and the
   // three junction gaps (fork, merge, merge→post/out).
-  const units = pre.length + maxLane + post.length;
-  const Wn = (pre.length > 0 ? pre.length + 1 : 1) + (maxLane - 1) + (post.length > 0 ? post.length + 1 : 0);
+  const units = pre.length + maxLane + post.length + 1; // +1 = the mixer block
+  const Wn = (pre.length > 0 ? pre.length + 1 : 1) + (maxLane - 1) + (post.length > 0 ? post.length + 1 : 1);
   const fixed = g.padL + g.padR + 2 * g.EW + Wn * g.W + 3 * g.J;
   const avail = Math.max(0, width - g.padL - g.padR);
   let TW = avail > 0 && units > 0 ? (avail - fixed) / units : g.min;
@@ -243,18 +243,32 @@ export function ChainBoard({
     [mergeX - 5 - (mergeX - 5 - xb) * 0.6, mainY], [mergeX - 5, mainY]], curve: true });
   tags.push([mergeX, mainY + 14, 'MIX']);
 
-  // --- post-amp FX row (delay, reverb, …) ------------------------------------
-  let afterMerge = mergeX - 5;
-  post.forEach((p, i) => {
-    const x = (i === 0 ? mergeX + g.J : afterMerge + g.W);
-    wires.push({ pts: [[afterMerge, mainY], [x, mainY]] });
+  // --- mixer block, then the post-amp FX row (delay, reverb, …) --------------
+  const mixerX = mergeX + g.J;
+  wires.push({ pts: [[mergeX - 5, mainY], [mixerX, mainY]] });
+  centerById[-1] = mixerX + TW / 2;
+  nodes.push(
+    <div key="mixer"
+      className={`tile cat-mix ${selectedId === -1 ? 'sel' : ''} ${compact ? 'compact' : ''}`}
+      style={{ left: mixerX, top: g.top, width: TW, height: g.TH }}
+      title="Mixer · Main mix"
+      onClick={() => onSelect(-1)}>
+      <span className="ic"><I name="volume-2" /></span>
+      <span className="nm">Mixer</span>
+      <span className="ct">Main mix</span>
+    </div>,
+  );
+  let afterMixer = mixerX + TW;
+  post.forEach((p) => {
+    const x = afterMixer + g.W;
+    wires.push({ pts: [[afterMixer, mainY], [x, mainY]] });
     renderTile(p, x, g.top);
-    afterMerge = x + TW;
+    afterMixer = x + TW;
   });
 
   // --- OUT endpoint ----------------------------------------------------------
-  const outX = afterMerge + (post.length > 0 ? g.W : g.J);
-  wires.push({ pts: [[afterMerge, mainY], [outX + g.EW / 2 - 15, mainY]] });
+  const outX = afterMixer + g.W;
+  wires.push({ pts: [[afterMixer, mainY], [outX + g.EW / 2 - 15, mainY]] });
   nodes.push(
     <div key="ep-out" className="ep" style={{ left: outX, top: mainY - 15, width: g.EW }}>
       <span className="jack"><I name="output" /></span>

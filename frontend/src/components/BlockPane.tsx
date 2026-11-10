@@ -11,12 +11,15 @@ const CATGLYPH: Record<string, string> = {
 interface Props {
   item?: model.PedalBoardItem;
   preset?: model.Preset;
+  mixer?: boolean;
   onClose: () => void;
 }
 
-/* Continuous parameter => rotary knob; list parameter => dropdown cell. */
-function Knob({ param, itemId }: { param: model.Parameter; itemId: number }) {
+/* Continuous parameter => rotary knob. `onSet` routes the change to the
+   preset-level setter (mixer); otherwise it targets an item parameter. */
+function Knob({ param, itemId, onSet }: { param: model.Parameter; itemId?: number; onSet?: (v: string) => void }) {
   const { setParam } = usePod();
+  const send = onSet ?? ((v: string) => setParam(itemId ?? -1, param.id, v));
 
   const min = param.min ?? 0;
   const max = param.max ?? 100;
@@ -41,7 +44,7 @@ function Knob({ param, itemId }: { param: model.Parameter; itemId: number }) {
           const move = (ev: PointerEvent) => {
             const dy = startY - ev.clientY;
             const next = Math.min(Math.max(startVal + (dy * (max - min)) / 110, min), max);
-            setParam(itemId, param.id, String(next));
+            send(String(next));
           };
           const up = () => {
             window.removeEventListener('pointermove', move);
@@ -237,6 +240,58 @@ function BlockEditor({ item, preset }: { item: model.PedalBoardItem; preset?: mo
   );
 }
 
+/* The mixer: Main Mix levels/pans for both paths (the POD's mixer block)
+   plus the utilities that live in the same view in POD HD Edit. */
+function MixerEditor({ preset }: { preset: model.Preset }) {
+  const { setBoardParam } = usePod();
+  const param = (id: number) => (preset.parameters ?? []).find((p) => p && p.id === id);
+  const lvlA = param(4), lvlB = param(5), panA = param(6), panB = param(7), trails = param(8);
+
+  return (
+    <>
+      <div className="bhd cat-mix">
+        <span className="bwell"><I name="volume-2" /></span>
+        <div className="col" style={{ minWidth: 0 }}>
+          <div className="bname">Mixer</div>
+          <div className="bmeta">
+            <span className="c">Main mix</span>
+            <span>·</span>
+            <span>Path A / Path B</span>
+          </div>
+        </div>
+      </div>
+      <div className="face cat-mix">
+        <div style={{ display: 'flex', flexWrap: 'wrap', rowGap: 8 }}>
+          {lvlA && <Knob param={lvlA} onSet={(v) => setBoardParam(lvlA.id, v)} />}
+          {panA && <Knob param={panA} onSet={(v) => setBoardParam(panA.id, v)} />}
+          <div className="div" />
+          {lvlB && <Knob param={lvlB} onSet={(v) => setBoardParam(lvlB.id, v)} />}
+          {panB && <Knob param={panB} onSet={(v) => setBoardParam(panB.id, v)} />}
+        </div>
+      </div>
+      <div className="master">
+        <div className="card" style={{ flex: '0 1 360px' }}>
+          <div className="cardh"><I name="settings" /><span className="t">Utilities</span></div>
+          <div className="cardb">
+            {trails && (
+              <label className="formrow">
+                <span className="k">{trails.name}</span>
+                <select className="mod-select" value={trails.value}
+                  onChange={(e) => setBoardParam(trails.id, e.target.value)}>
+                  {(trails.allowedValue ?? []).map((v) => <option key={v} value={v}>{v}</option>)}
+                </select>
+              </label>
+            )}
+            <span className="muted">
+              Trails keeps delay and reverb tails ringing after the effect is switched off.
+            </span>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 /* Master controls: the preset-level state that surrounds the chain —
    preset name, the two hardware inputs, guitar In-Z and the tempo. */
 function MasterEditor({ preset }: { preset: model.Preset }) {
@@ -340,7 +395,7 @@ function MasterEditor({ preset }: { preset: model.Preset }) {
   );
 }
 
-export function BlockPane({ item, preset, onClose }: Props) {
+export function BlockPane({ item, preset, mixer, onClose }: Props) {
   if (!preset) {
     return (
       <div className="pane">
@@ -352,7 +407,9 @@ export function BlockPane({ item, preset, onClose }: Props) {
   }
   return (
     <section className="pane">
-      {item ? <BlockEditor item={item} preset={preset} /> : <MasterEditor preset={preset} />}
+      {item ? <BlockEditor item={item} preset={preset} />
+        : mixer ? <MixerEditor preset={preset} />
+          : <MasterEditor preset={preset} />}
     </section>
   );
 }

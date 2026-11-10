@@ -58,6 +58,7 @@
   --c-wah: #b96fd8;
   --c-amp: #ec8a35;
   --c-cab: #c69462;
+  --c-mix: #93a3b6;
 
   --r-chip: 5px;
   --r-ctl: 8px;
@@ -75,6 +76,7 @@
 .cat-mod { --cat: var(--c-mod); } .cat-delay { --cat: var(--c-delay); } .cat-reverb { --cat: var(--c-reverb); }
 .cat-pitch { --cat: var(--c-pitch); } .cat-filter { --cat: var(--c-filter); } .cat-wah { --cat: var(--c-wah); }
 .cat-amp { --cat: var(--c-amp); } .cat-cab { --cat: var(--c-cab); }
+.cat-mix { --cat: var(--c-mix); }
 .cat-none { --cat: var(--accent); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

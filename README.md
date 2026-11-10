@@ -20,6 +20,11 @@ mixer, and a block pane below the selected tile. It also adds unsaved-change
 tracking with Save/Re-read (Ctrl+S), preset renaming, and master controls
 (preset name, input sources, guitar In-Z, tempo).
 
+The mixer block in the chain opens a mixer pane: Main Mix (path A/B level in
+dB and pan, live via the pedal's setup command) and Utilities (trails).
+L6 Link assignments and the Tempo Sync utility are not implemented yet —
+their preset-setting ids are still unknown.
+
 ## Features in the TODO LIST
 
 - Implementing the Amp UI
